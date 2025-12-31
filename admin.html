@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MASH SOLUTIONS - Admin Panel</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #fff;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            background: rgba(26, 26, 46, 0.95);
+            padding: 20px 0;
+            border-bottom: 3px solid #e94560;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #e94560;
+            text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(233, 69, 96, 0.2);
+            padding: 10px 20px;
+            border-radius: 25px;
+            border: 1px solid #e94560;
+        }
+
+        .admin-info i {
+            font-size: 1.5rem;
+            color: #e94560;
+        }
+
+        /* Stats Section */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(26, 26, 46, 0.8);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e94560;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(233, 69, 96, 0.3);
+        }
+
+        .stat-card i {
+            font-size: 2.5rem;
+            color: #e94560;
+            margin-bottom: 15px;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #e94560;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #90e0ef;
+            font-size: 1.1rem;
+        }
+
+        /* Search & Filter Section */
+        .controls-section {
+            background: rgba(26, 26, 46, 0.8);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e94560;
+            margin-bottom: 30px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            color: #90e0ef;
+            font-weight: bold;
+        }
+
+        .control-input {
+            padding: 12px;
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            background: rgba(15, 52, 96, 0.8);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .control-input:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .btn-search {
+            background: #00b4d8;
+            color: white;
+        }
+
+        .btn-search:hover {
+            background: #0096c7;
+            transform: translateY(-2px);
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #5a6268;
+        }
+
+        /* Wishes Table Section */
+        .wishes-section {
+            background: rgba(26, 26, 46, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #e94560;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-header h2 {
+            color: #e94560;
+            font-size: 1.8rem;
+        }
+
+        .wishes-table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        .wishes-table thead {
+            background: rgba(233, 69, 96, 0.2);
+            position: sticky;
+            top: 0;
+        }
+
+        .wishes-table th,
+        .wishes-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(233, 69, 96, 0.3);
+        }
+
+        .wishes-table th {
+            color: #e94560;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .wishes-table tbody {
+            display: table;
+            width: 100%;
+        }
+
+        .wishes-table tr {
+            transition: background 0.3s ease;
+        }
+
+        .wishes-table tbody tr:hover {
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .wishes-table tbody tr.pinned-row {
+            background: rgba(255, 215, 0, 0.15);
+            border-left: 4px solid #ffd700;
+        }
+
+        .wish-name {
+            color: #00b4d8;
+            font-weight: bold;
+        }
+
+        .wish-phone {
+            color: #25D366;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .wish-message-cell {
+            max-width: 400px;
+            white-space: normal;
+            word-wrap: break-word;
+        }
+
+        .wish-date {
+            color: #90e0ef;
+            white-space: nowrap;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-whatsapp {
+            background: #25D366;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-whatsapp:hover {
+            background: #128C7E;
+            transform: translateY(-2px);
+        }
+
+        .btn-pin {
+            background: #ffd700;
+            color: #1a1a2e;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .btn-pin:hover {
+            background: #ffed4e;
+            transform: translateY(-2px);
+        }
+
+        .btn-pin.pinned {
+            background: #ff6b6b;
+        }
+
+        .btn-pin.pinned:hover {
+            background: #ee5a6f;
+        }
+
+        .btn-delete {
+            background: #e94560;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-delete:hover {
+            background: #d63447;
+            transform: translateY(-2px);
+        }
+
+        .pin-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #ffd700;
+            color: #1a1a2e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        /* Loading & Empty States */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #90e0ef;
+            font-size: 1.2rem;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #e94560;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #90e0ef;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #e94560;
+            margin-bottom: 20px;
+        }
+
+        /* Confirmation Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: rgba(26, 26, 46, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #e94560;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-content h3 {
+            color: #e94560;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn-confirm {
+            background: #e94560;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: #6c757d;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .wishes-table {
+                font-size: 0.9rem;
+            }
+            
+            .wish-message-cell {
+                max-width: 250px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .wishes-table th,
+            .wishes-table td {
+                padding: 10px 8px;
+                font-size: 0.85rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i> ADMIN PANEL
+                </div>
+                <div class="admin-info">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Administrator Access</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Stats Section -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-envelope"></i>
+                <div class="stat-number" id="totalWishes">0</div>
+                <div class="stat-label">Total Wishes</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-thumbtack"></i>
+                <div class="stat-number" id="pinnedWishes">0</div>
+                <div class="stat-label">Pinned Wishes</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-calendar-day"></i>
+                <div class="stat-number" id="todayWishes">0</div>
+                <div class="stat-label">Today's Wishes</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock"></i>
+                <div class="stat-number" id="recentWishes">0</div>
+                <div class="stat-label">Last 24 Hours</div>
+            </div>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="controls-section">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="searchInput">
+                        <i class="fas fa-search"></i> Search by Name, Phone, or Message
+                    </label>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        class="control-input" 
+                        placeholder="Type to search...">
+                </div>
+                <div class="control-group">
+                    <label for="dateFilter">
+                        <i class="fas fa-calendar"></i> Filter by Date
+                    </label>
+                    <input 
+                        type="date" 
+                        id="dateFilter" 
+                        class="control-input">
+                </div>
+                <div class="control-group">
+                    <label>&nbsp;</label>
+                    <button onclick="clearFilters()" class="btn btn-clear">
+                        <i class="fas fa-times"></i> Clear Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wishes Table -->
+        <div class="wishes-section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-list"></i> All Wishes
+                </h2>
+                <div class="stat-label">Showing: <span id="displayCount">0</span> wishes</div>
+            </div>
+            
+            <div id="loadingSpinner" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading wishes...</p>
+            </div>
+
+            <div id="wishesTableContainer"></div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-exclamation-triangle"></i> Confirm Delete</h3>
+            <p>Are you sure you want to delete this wish?</p>
+            <p style="color: #e94560; margin-top: 10px;">This action cannot be undone!</p>
+            <div class="modal-buttons">
+                <button onclick="confirmDelete()" class="btn btn-confirm">
+                    <i class="fas fa-trash"></i> Yes, Delete
+                </button>
+                <button onclick="closeDeleteModal()" class="btn btn-cancel">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBVCipKK2rC8_Zw_5PeQ9rAxi9v_QsvcrU",
+            authDomain: "mash-6082c.firebaseapp.com",
+            databaseURL: "https://mash-6082c-default-rtdb.firebaseio.com",
+            projectId: "mash-6082c",
+            storageBucket: "mash-6082c.firebasestorage.app",
+            messagingSenderId: "651342677070",
+            appId: "1:651342677070:web:f0703b409046a0734c2f1f",
+            measurementId: "G-1G9DEXB0YN"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Global variables
+        let allWishes = [];
+        let wishToDelete = null;
+
+        // DOM Elements
+        const searchInput = document.getElementById('searchInput');
+        const dateFilter = document.getElementById('dateFilter');
+        const wishesTableContainer = document.getElementById('wishesTableContainer');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const deleteModal = document.getElementById('deleteModal');
+
+        // Load all wishes
+        function loadWishes() {
+            loadingSpinner.style.display = 'block';
+            
+            database.ref('wishes').on('value', (snapshot) => {
+                allWishes = [];
+                
+                snapshot.forEach((childSnapshot) => {
+                    const wishData = childSnapshot.val();
+                    wishData.id = childSnapshot.key;
+                    allWishes.push(wishData);
+                });
+                
+                // Sort: pinned first, then by timestamp (newest first)
+                allWishes.sort((a, b) => {
+                    if (a.pinned && !b.pinned) return -1;
+                    if (!a.pinned && b.pinned) return 1;
+                    return b.timestamp - a.timestamp;
+                });
+                
+                loadingSpinner.style.display = 'none';
+                updateStats();
+                displayWishes(allWishes);
+            });
+        }
+
+        // Update statistics
+        function updateStats() {
+            const now = Date.now();
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todayTimestamp = today.getTime();
+            const last24Hours = now - (24 * 60 * 60 * 1000);
+
+            document.getElementById('totalWishes').textContent = allWishes.length;
+            document.getElementById('pinnedWishes').textContent = 
+                allWishes.filter(w => w.pinned).length;
+            document.getElementById('todayWishes').textContent = 
+                allWishes.filter(w => w.timestamp >= todayTimestamp).length;
+            document.getElementById('recentWishes').textContent = 
+                allWishes.filter(w => w.timestamp >= last24Hours).length;
+        }
+
+        // Toggle pin status
+        function togglePin(wishId) {
+            const wish = allWishes.find(w => w.id === wishId);
+            const newPinStatus = !wish.pinned;
+            
+            database.ref('wishes/' + wishId).update({
+                pinned: newPinStatus
+            })
+            .then(() => {
+                const action = newPinStatus ? 'pinned' : 'unpinned';
+                alert(`Wish ${action} successfully!`);
+            })
+            .catch((error) => {
+                alert('Error updating pin status: ' + error.message);
+            });
+        }
+
+        // Display wishes in table
+        function displayWishes(wishes) {
+            document.getElementById('displayCount').textContent = wishes.length;
+
+            if (wishes.length === 0) {
+                wishesTableContainer.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <h3>No wishes found</h3>
+                        <p>No wishes match your search criteria</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let tableHTML = `
+                <table class="wishes-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>WhatsApp Number</th>
+                            <th>Wish Message</th>
+                            <th>Date & Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            wishes.forEach((wish, index) => {
+                const date = new Date(wish.timestamp);
+                const formattedDate = date.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+                const formattedTime = date.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const isPinned = wish.pinned || false;
+                const rowClass = isPinned ? 'pinned-row' : '';
+                const pinButtonText = isPinned ? '<i class="fas fa-thumbtack"></i> Unpin' : '<i class="fas fa-thumbtack"></i> Pin';
+                const pinButtonClass = isPinned ? 'btn-pin pinned' : 'btn-pin';
+
+                tableHTML += `
+                    <tr class="${rowClass}">
+                        <td>${index + 1}</td>
+                        <td class="wish-name">
+                            ${wish.name}
+                            ${isPinned ? '<span class="pin-badge"><i class="fas fa-thumbtack"></i> Pinned</span>' : ''}
+                        </td>
+                        <td class="wish-phone">
+                            <i class="fab fa-whatsapp"></i>
+                            ${wish.phone}
+                        </td>
+                        <td class="wish-message-cell">${wish.wish}</td>
+                        <td class="wish-date">
+                            ${formattedDate}<br>
+                            <small>${formattedTime}</small>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button onclick="togglePin('${wish.id}')" class="${pinButtonClass}">
+                                    ${pinButtonText}
+                                </button>
+                                <a href="https://wa.me/${wish.phone.replace('+', '')}" 
+                                   target="_blank" 
+                                   class="btn-whatsapp">
+                                    <i class="fab fa-whatsapp"></i> Chat
+                                </a>
+                                <button onclick="showDeleteModal('${wish.id}')" 
+                                        class="btn-delete">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `
+                    </tbody>
+                </table>
+            `;
+
+            wishesTableContainer.innerHTML = tableHTML;
+        }
+
+        // Filter wishes
+        function filterWishes() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedDate = dateFilter.value;
+
+            let filtered = allWishes;
+
+            // Search filter
+            if (searchTerm) {
+                filtered = filtered.filter(wish => 
+                    wish.name.toLowerCase().includes(searchTerm) ||
+                    wish.phone.toLowerCase().includes(searchTerm) ||
+                    wish.wish.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // Date filter
+            if (selectedDate) {
+                const filterDate = new Date(selectedDate);
+                filterDate.setHours(0, 0, 0, 0);
+                const nextDay = new Date(filterDate);
+                nextDay.setDate(nextDay.getDate() + 1);
+
+                filtered = filtered.filter(wish => {
+                    const wishDate = new Date(wish.timestamp);
+                    return wishDate >= filterDate && wishDate < nextDay;
+                });
+            }
+
+            displayWishes(filtered);
+        }
+
+        // Clear filters
+        function clearFilters() {
+            searchInput.value = '';
+            dateFilter.value = '';
+            displayWishes(allWishes);
+        }
+
+        // Delete modal functions
+        function showDeleteModal(wishId) {
+            wishToDelete = wishId;
+            deleteModal.style.display = 'flex';
+        }
+
+        function closeDeleteModal() {
+            wishToDelete = null;
+            deleteModal.style.display = 'none';
+        }
+
+        function confirmDelete() {
+            if (wishToDelete) {
+                database.ref('wishes/' + wishToDelete).remove()
+                    .then(() => {
+                        closeDeleteModal();
+                        alert('Wish deleted successfully!');
+                    })
+                    .catch((error) => {
+                        alert('Error deleting wish: ' + error.message);
+                    });
+            }
+        }
+
+        // Close modal when clicking outside
+        deleteModal.addEventListener('click', function(e) {
+            if (e.target === deleteModal) {
+                closeDeleteModal();
+            }
+        });
+
+        // Event listeners for filters
+        searchInput.addEventListener('input', filterWishes);
+        dateFilter.addEventListener('change', filterWishes);
+
+        // Load wishes on page load
+        loadWishes();
+    </script>
+</body>
+</html>
